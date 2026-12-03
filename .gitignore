@@ -1,0 +1,11 @@
+# Build output (made by ./build.sh)
+build/
+
+# Local backup of the old app
+backup/
+
+# Generated icons and previews
+*.icns
+icon/*.png
+
+.DS_Store
