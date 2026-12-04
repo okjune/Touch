@@ -64,14 +64,14 @@ This removes the app and the icon helper. Then hold ⌘ and drag the button out 
 
 Apps dragged into the Finder toolbar are shown with their own icon, so the icon is made to look like a toolbar glyph: the SF Symbol `square.and.pencil`, glyph only, sized and weighted like the neighbouring buttons, black in Light Mode and white in Dark Mode.
 
-Finder ignores the Dark Mode images inside an app's custom icon, and it only re-reads a changed custom icon after showing the app without one for a moment. So `build.sh` installs two identical copies of the app, one with the black icon and one with the white icon, plus a small helper:
+Finder ignores the Dark Mode images inside an app's custom icon, so `build.sh` installs two icons and a small helper that puts on the matching one:
 
-- `/Applications/Touch.app`: the copy the toolbar button opens.
-- `~/Library/Application Support/Touch/spare.noindex/Touch.app`: the copy with the other icon. The `.noindex` folder keeps it out of Spotlight, so Spotlight shows only one Touch.
-- `~/Library/Application Support/Touch/watch_appearance`: the helper. Its log is `helper.log` in the same folder.
+- `~/Library/Application Support/Touch/`: `light.icns`, `dark.icns`, `apply_icon.sh` and the helper `watch_appearance`. Its log is `helper.log` in the same folder.
 - `~/Library/LaunchAgents/io.github.okjune.Touch.appearance.plist`: starts the helper at login.
 
-When the appearance changes, including the automatic switch at sunset and sunrise, the helper swaps the two copies in one atomic rename. The toolbar shows the new icon at once, with no other icon in between. The helper does nothing else.
+The helper sets the matching icon when it starts and whenever the appearance changes, including the automatic switch at sunset and sunrise. It does nothing else.
+
+Finder redraws a changed custom icon only after it has seen the app without one, so the button briefly (about 0.3 s) shows the default AppleScript icon while it switches. Swapping in a second copy of the app avoided that, but open Finder windows keep the toolbar button tied to the app they first found, so they lost track of it after a swap.
 
 The icons are generated on your Mac from the SF Symbols installed with macOS; the repository contains no Apple artwork. SF Symbols are subject to Apple's license, so keep the generated icons for your own use.
 

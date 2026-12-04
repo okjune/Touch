@@ -15,13 +15,10 @@ bundle_id="io.github.okjune.Touch"
 build="$here/build"
 app="$build/$name.app"
 dest="/Applications/$name.app"
-# The icon helper switches the icon with Light/Dark Mode by swapping $dest with a spare copy
-# that has the other icon (see icon/watch_appearance.swift).
+# The icon helper puts on the icon that matches Light/Dark Mode (see icon/watch_appearance.swift).
 support="$HOME/Library/Application Support/$name"
-spare="$support/spare.noindex/$name.app"   # .noindex: kept out of Spotlight
 label="$bundle_id.appearance"
 agent="$HOME/Library/LaunchAgents/$label.plist"
-marker="$bundle_id.icon"   # xattr saying which icon a copy has
 
 stop_helper() { launchctl bootout "gui/$UID/$label" 2>/dev/null || true }
 
@@ -42,7 +39,7 @@ osacompile -o "$app" "$here/src/Touch.applescript"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$bundle_id" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
-plutil -replace CFBundleShortVersionString -string "2.0" "$plist"
+plutil -replace CFBundleShortVersionString -string "2.1" "$plist"
 plutil -replace LSUIElement -bool YES "$plist"   # no Dock icon while it runs
 plutil -replace NSAppleEventsUsageDescription \
   -string "Touch asks Finder to create the file and System Events to start renaming it." "$plist"
@@ -54,19 +51,15 @@ if [[ ${1:-} == --no-install ]]; then
 fi
 
 print "Installing to $dest"
-stop_helper   # so it does not swap the app while it is replaced
+stop_helper   # so it does not touch the app while it is replaced
 rm -rf "$dest" "$support"
 ditto "$app" "$dest"
 
 if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez >/dev/null && command -v SetFile >/dev/null; then
   print "Drawing the toolbar icons"
   swift "$here/icon/make_icon.swift" "$build" >/dev/null
-  mkdir -p "${spare:h}" "${agent:h}"
-  ditto "$app" "$spare"
-  "$here/icon/apply_icon.sh" "$build/light.icns" "$dest" >/dev/null
-  "$here/icon/apply_icon.sh" "$build/dark.icns" "$spare" >/dev/null
-  xattr -w "$marker" light "$dest"
-  xattr -w "$marker" dark "$spare"
+  mkdir -p "$support" "${agent:h}"
+  cp "$build/light.icns" "$build/dark.icns" "$here/icon/apply_icon.sh" "$support/"
 
   print "Starting the icon helper (switches the icon with Light/Dark Mode)"
   swiftc -O -o "$support/watch_appearance" "$here/icon/watch_appearance.swift"
@@ -79,8 +72,8 @@ if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez
   <key>ProgramArguments</key>
   <array>
     <string>$support/watch_appearance</string>
+    <string>$support</string>
     <string>$dest</string>
-    <string>$spare</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -90,12 +83,15 @@ if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez
 </plist>
 PLIST
   launchctl bootstrap "gui/$UID" "$agent"
-  sleep 1
-  launchctl print "gui/$UID/$label" | grep -q "state = running" ||
-    print "The icon helper did not start; see $support/helper.log"
+  # The helper sets the icon as soon as it starts; wait for it.
+  for i in {1..20}; do
+    [[ -e "$dest/Icon"$'\r' ]] && break
+    sleep 0.5
+  done
+  [[ -e "$dest/Icon"$'\r' ]] || print "The icon helper has not set the icon yet; see $support/helper.log"
 else
   print "Xcode Command Line Tools not found: kept the default icon (xcode-select --install to get them)."
 fi
 
-rm -rf "$app"   # the installed copy is the only one Spotlight should find
+rm -rf "$app"   # so Spotlight finds only the installed copy
 print "Done. Hold ⌘ and drag $dest into the Finder toolbar (once; it stays there across updates)."

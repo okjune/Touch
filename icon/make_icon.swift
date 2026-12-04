@@ -3,8 +3,8 @@
 // Draws two icons that sit well next to the built-in Finder toolbar buttons:
 //   light.icns  black (85%) glyph, for Light Mode
 //   dark.icns   white (85%) glyph, for Dark Mode
-// Finder ignores the Dark Mode images inside a custom icon, so build.sh installs two copies of the
-// app, one with each icon, and watch_appearance.swift swaps them when the appearance changes.
+// Finder ignores the Dark Mode images inside a custom icon, so watch_appearance.swift puts on
+// the matching one whenever the appearance changes.
 //   - Shape: the SF Symbol "square.and.pencil", glyph only, no background.
 //     It is drawn from the symbols installed on this Mac; no Apple artwork is stored in the repository.
 //   - Sharpness: every size (16-1024 px) is drawn separately, with the glyph snapped to the pixel grid.
