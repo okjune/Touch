@@ -9,3 +9,6 @@ backup/
 icon/*.png
 
 .DS_Store
+
+# Release zip (made by ./build.sh --release)
+dist/
