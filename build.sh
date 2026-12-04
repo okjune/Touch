@@ -15,10 +15,13 @@ bundle_id="io.github.okjune.NewTextFile"
 build="$here/build"
 app="$build/$name.app"
 dest="/Applications/$name.app"
-# The icon helper: swaps the icon between Light and Dark Mode (see icon/watch_appearance.swift).
+# The icon helper switches the icon with Light/Dark Mode by swapping $dest with a spare copy
+# that has the other icon (see icon/watch_appearance.swift).
 support="$HOME/Library/Application Support/$name"
+spare="$support/Spare.app"
 label="$bundle_id.appearance"
 agent="$HOME/Library/LaunchAgents/$label.plist"
+marker="$bundle_id.icon"   # xattr saying which icon a copy has
 
 stop_helper() { launchctl bootout "gui/$UID/$label" 2>/dev/null || true }
 
@@ -39,7 +42,7 @@ osacompile -o "$app" "$here/src/NewTextFile.applescript"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$bundle_id" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
-plutil -replace CFBundleShortVersionString -string "1.1" "$plist"
+plutil -replace CFBundleShortVersionString -string "1.2" "$plist"
 plutil -replace LSUIElement -bool YES "$plist"   # no Dock icon while it runs
 plutil -replace NSAppleEventsUsageDescription \
   -string "New Text File asks Finder to create the file and System Events to start renaming it." "$plist"
@@ -51,18 +54,22 @@ if [[ ${1:-} == --no-install ]]; then
 fi
 
 print "Installing to $dest"
-stop_helper   # so it does not touch the app while it is replaced
-rm -rf "$dest"
+stop_helper   # so it does not swap the app while it is replaced
+rm -rf "$dest" "$support"
 ditto "$app" "$dest"
 
 if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez >/dev/null && command -v SetFile >/dev/null; then
   print "Drawing the toolbar icons"
   swift "$here/icon/make_icon.swift" "$build" >/dev/null
-  swiftc -O -o "$build/watch_appearance" "$here/icon/watch_appearance.swift"
+  mkdir -p "$support" "${agent:h}"
+  ditto "$app" "$spare"
+  "$here/icon/apply_icon.sh" "$build/light.icns" "$dest" >/dev/null
+  "$here/icon/apply_icon.sh" "$build/dark.icns" "$spare" >/dev/null
+  xattr -w "$marker" light "$dest"
+  xattr -w "$marker" dark "$spare"
 
   print "Starting the icon helper (switches the icon with Light/Dark Mode)"
-  mkdir -p "$support" "${agent:h}"
-  cp "$build/light.icns" "$build/dark.icns" "$build/watch_appearance" "$here/icon/apply_icon.sh" "$support/"
+  swiftc -O -o "$support/watch_appearance" "$here/icon/watch_appearance.swift"
   cat > "$agent" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -72,8 +79,8 @@ if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez
   <key>ProgramArguments</key>
   <array>
     <string>$support/watch_appearance</string>
-    <string>$support</string>
     <string>$dest</string>
+    <string>$spare</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -83,12 +90,9 @@ if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez
 </plist>
 PLIST
   launchctl bootstrap "gui/$UID" "$agent"
-  # The helper sets the icon as soon as it starts; wait for it.
-  for i in {1..20}; do
-    [[ -e "$dest/Icon"$'\r' ]] && break
-    sleep 0.5
-  done
-  [[ -e "$dest/Icon"$'\r' ]] || print "The icon helper has not set the icon yet; see $support/helper.log"
+  sleep 1
+  launchctl print "gui/$UID/$label" | grep -q "state = running" ||
+    print "The icon helper did not start; see $support/helper.log"
 else
   print "Xcode Command Line Tools not found: kept the default icon (xcode-select --install to get them)."
 fi

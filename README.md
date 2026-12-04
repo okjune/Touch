@@ -64,12 +64,14 @@ This removes the app and the icon helper. Then hold ⌘ and drag the button out 
 
 Apps dragged into the Finder toolbar are shown with their own icon, so the icon is made to look like a toolbar glyph: the SF Symbol `square.and.pencil`, glyph only, sized and weighted like the neighbouring buttons, black in Light Mode and white in Dark Mode.
 
-Finder ignores the Dark Mode images inside an app's custom icon, so `build.sh` installs two icons and a small helper:
+Finder ignores the Dark Mode images inside an app's custom icon, and it only re-reads a changed custom icon after showing the app without one for a moment. So `build.sh` installs two identical copies of the app, one with the black icon and one with the white icon, plus a small helper:
 
-- `~/Library/Application Support/New Text File/`: `light.icns`, `dark.icns`, `apply_icon.sh` and the helper `watch_appearance`.
+- `/Applications/New Text File.app`: the copy the toolbar button opens.
+- `~/Library/Application Support/New Text File/Spare.app`: the copy with the other icon.
+- `~/Library/Application Support/New Text File/watch_appearance`: the helper. Its log is `helper.log` in the same folder.
 - `~/Library/LaunchAgents/io.github.okjune.NewTextFile.appearance.plist`: starts the helper at login.
 
-The helper sets the matching icon when it starts and whenever the appearance changes, including the automatic switch at sunset and sunrise. The new icon appears in the toolbar about a second later. It does nothing else, and its log is `helper.log` in the same folder.
+When the appearance changes, including the automatic switch at sunset and sunrise, the helper swaps the two copies in one atomic rename. The toolbar shows the new icon at once, with no other icon in between. The helper does nothing else.
 
 The icons are generated on your Mac from the SF Symbols installed with macOS; the repository contains no Apple artwork. SF Symbols are subject to Apple's license, so keep the generated icons for your own use.
 
