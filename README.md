@@ -62,3 +62,7 @@ Apps dragged into the Finder toolbar are shown with their own icon, so the icon 
 The icon is generated on your Mac from the SF Symbols installed with macOS; the repository contains no Apple artwork. SF Symbols are subject to Apple's license, so keep the generated icon for your own use.
 
 Finder draws its built-in buttons inside rounded "glass" backgrounds; it does not do that for apps in the toolbar, so this button has no background.
+
+## License
+
+[MIT](LICENSE). This covers the code in this repository, not the SF Symbols the icon is drawn from (see above).
