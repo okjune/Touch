@@ -2,6 +2,8 @@
 
 A small button for the Finder toolbar that creates a new text file, named after the Unix `touch` command. Click it and an empty `untitled.txt` appears in the folder you are looking at, already selected with its name ready to edit.
 
+![Clicking Touch in the Finder toolbar creates untitled.txt, ready to be renamed](docs/demo.gif)
+
 - If `untitled.txt` already exists, it uses `untitled 2.txt`, `untitled 3.txt`, and so on.
 - The button icon is drawn to match the Finder toolbar's own buttons, and switches between Light and Dark Mode.
 
