@@ -18,7 +18,7 @@ dest="/Applications/$name.app"
 # The icon helper switches the icon with Light/Dark Mode by swapping $dest with a spare copy
 # that has the other icon (see icon/watch_appearance.swift).
 support="$HOME/Library/Application Support/$name"
-spare="$support/Spare.app"
+spare="$support/spare.noindex/$name.app"   # .noindex: kept out of Spotlight
 label="$bundle_id.appearance"
 agent="$HOME/Library/LaunchAgents/$label.plist"
 marker="$bundle_id.icon"   # xattr saying which icon a copy has
@@ -61,7 +61,7 @@ ditto "$app" "$dest"
 if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez >/dev/null && command -v SetFile >/dev/null; then
   print "Drawing the toolbar icons"
   swift "$here/icon/make_icon.swift" "$build" >/dev/null
-  mkdir -p "$support" "${agent:h}"
+  mkdir -p "${spare:h}" "${agent:h}"
   ditto "$app" "$spare"
   "$here/icon/apply_icon.sh" "$build/light.icns" "$dest" >/dev/null
   "$here/icon/apply_icon.sh" "$build/dark.icns" "$spare" >/dev/null
@@ -97,4 +97,5 @@ else
   print "Xcode Command Line Tools not found: kept the default icon (xcode-select --install to get them)."
 fi
 
+rm -rf "$app"   # the installed copy is the only one Spotlight should find
 print "Done. Hold ⌘ and drag $dest into the Finder toolbar (once; it stays there across updates)."

@@ -67,7 +67,7 @@ Apps dragged into the Finder toolbar are shown with their own icon, so the icon 
 Finder ignores the Dark Mode images inside an app's custom icon, and it only re-reads a changed custom icon after showing the app without one for a moment. So `build.sh` installs two identical copies of the app, one with the black icon and one with the white icon, plus a small helper:
 
 - `/Applications/New Text File.app`: the copy the toolbar button opens.
-- `~/Library/Application Support/New Text File/Spare.app`: the copy with the other icon.
+- `~/Library/Application Support/New Text File/spare.noindex/New Text File.app`: the copy with the other icon. The `.noindex` folder keeps it out of Spotlight, so Spotlight shows only one New Text File.
 - `~/Library/Application Support/New Text File/watch_appearance`: the helper. Its log is `helper.log` in the same folder.
 - `~/Library/LaunchAgents/io.github.okjune.NewTextFile.appearance.plist`: starts the helper at login.
 
