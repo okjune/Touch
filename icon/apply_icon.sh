@@ -5,7 +5,7 @@
 # Contents/ is not touched, so the code signature and granted permissions stay valid.
 set -euo pipefail
 icns=${1:?usage: apply_icon.sh <icon.icns> [app path]}
-app=${2:-"/Applications/New Text File.app"}
+app=${2:-"/Applications/Touch.app"}
 iconfile="$app/Icon"$'\r'
 
 tmp=$(mktemp -d)

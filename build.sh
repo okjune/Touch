@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build "New Text File.app", install it in /Applications, and give it its toolbar icon.
+# Build "Touch.app", install it in /Applications, and give it its toolbar icon.
 #
 #   ./build.sh               build and install
 #   ./build.sh --no-install  build into ./build only
@@ -10,8 +10,8 @@
 set -euo pipefail
 
 here=${0:A:h}
-name="New Text File"
-bundle_id="io.github.okjune.NewTextFile"
+name="Touch"
+bundle_id="io.github.okjune.Touch"
 build="$here/build"
 app="$build/$name.app"
 dest="/Applications/$name.app"
@@ -37,15 +37,15 @@ rm -rf "$build"
 mkdir -p "$build"
 
 print "Compiling $name.app"
-osacompile -o "$app" "$here/src/NewTextFile.applescript"
+osacompile -o "$app" "$here/src/Touch.applescript"
 
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$bundle_id" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
-plutil -replace CFBundleShortVersionString -string "1.2" "$plist"
+plutil -replace CFBundleShortVersionString -string "2.0" "$plist"
 plutil -replace LSUIElement -bool YES "$plist"   # no Dock icon while it runs
 plutil -replace NSAppleEventsUsageDescription \
-  -string "New Text File asks Finder to create the file and System Events to start renaming it." "$plist"
+  -string "Touch asks Finder to create the file and System Events to start renaming it." "$plist"
 codesign --force --sign - "$app" 2>/dev/null   # ad-hoc: signed for this Mac only
 
 if [[ ${1:-} == --no-install ]]; then

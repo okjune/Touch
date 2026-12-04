@@ -11,7 +11,7 @@
 // Light/Dark Mode changes, and once a minute as a fallback.
 import AppKit
 
-let markerName = "io.github.okjune.NewTextFile.icon"
+let markerName = "io.github.okjune.Touch.icon"   // must match $marker in build.sh
 
 func marker(_ path: String) -> String? {
     var buf = [UInt8](repeating: 0, count: 16)

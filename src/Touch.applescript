@@ -1,4 +1,5 @@
--- New Text File
+-- Touch: a Finder toolbar button that creates a new text file
+-- (named after the Unix `touch` command, which creates empty files).
 -- Creates an empty "untitled.txt" in the folder shown in the front Finder window
 -- ("untitled 2.txt", "untitled 3.txt", ... if the name is taken),
 -- selects it, and presses Return so you can type the new name right away.
