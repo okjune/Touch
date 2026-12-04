@@ -39,7 +39,7 @@ osacompile -o "$app" "$here/src/Touch.applescript"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$bundle_id" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
-plutil -replace CFBundleShortVersionString -string "2.1" "$plist"
+plutil -replace CFBundleShortVersionString -string "2.2" "$plist"
 plutil -replace LSUIElement -bool YES "$plist"   # no Dock icon while it runs
 plutil -replace NSAppleEventsUsageDescription \
   -string "Touch asks Finder to create the file and System Events to start renaming it." "$plist"
@@ -59,7 +59,14 @@ if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez
   print "Drawing the toolbar icons"
   swift "$here/icon/make_icon.swift" "$build" >/dev/null
   mkdir -p "$support" "${agent:h}"
-  cp "$build/light.icns" "$build/dark.icns" "$here/icon/apply_icon.sh" "$support/"
+  # Turn each .icns into a ready-made "Icon\r" file (an 'icns' resource in the resource fork,
+  # the way Finder's Get Info stores a custom icon), so the helper only has to copy it.
+  # Rez cannot read from an absolute path, so it runs inside the build folder.
+  for mode in light dark; do
+    print -r -- "read 'icns' (-16455) \"$mode.icns\";" > "$build/$mode.r"
+    (cd "$build" && Rez -append "$mode.r" -o "$support/$mode.icon")
+    SetFile -a V "$support/$mode.icon"   # the copy inside the app must be hidden
+  done
 
   print "Starting the icon helper (switches the icon with Light/Dark Mode)"
   swiftc -O -o "$support/watch_appearance" "$here/icon/watch_appearance.swift"

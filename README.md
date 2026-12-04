@@ -57,8 +57,7 @@ This removes the app and the icon helper. Then hold ⌘ and drag the button out 
 | `src/Touch.applescript` | The script the app runs |
 | `build.sh` | Compiles the app, sets its name and bundle ID, signs it locally, installs it and sets the icon |
 | `icon/make_icon.swift` | Draws the Light and Dark Mode icons (`build/light.icns`, `build/dark.icns`) from the SF Symbol `square.and.pencil` |
-| `icon/apply_icon.sh` | Sets an `.icns` as the app's custom icon without touching its code signature |
-| `icon/watch_appearance.swift` | The icon helper: puts in the icon that matches Light or Dark Mode |
+| `icon/watch_appearance.swift` | The icon helper: puts on the icon that matches Light or Dark Mode, without touching the app's code signature |
 
 ## About the icon
 
@@ -66,12 +65,12 @@ Apps dragged into the Finder toolbar are shown with their own icon, so the icon 
 
 Finder ignores the Dark Mode images inside an app's custom icon, so `build.sh` installs two icons and a small helper that puts on the matching one:
 
-- `~/Library/Application Support/Touch/`: `light.icns`, `dark.icns`, `apply_icon.sh` and the helper `watch_appearance`. Its log is `helper.log` in the same folder.
+- `~/Library/Application Support/Touch/`: `light.icon` and `dark.icon` (ready-made custom icon files) and the helper `watch_appearance`. Its log is `helper.log` in the same folder.
 - `~/Library/LaunchAgents/io.github.okjune.Touch.appearance.plist`: starts the helper at login.
 
-The helper sets the matching icon when it starts and whenever the appearance changes, including the automatic switch at sunset and sunrise. It does nothing else.
+The helper sets the matching icon when it starts and as soon as the appearance changes, including the automatic switch at sunset and sunrise. It does nothing else.
 
-Finder redraws a changed custom icon only after it has seen the app without one, so the button briefly (about 0.3 s) shows the default AppleScript icon while it switches. Swapping in a second copy of the app avoided that, but open Finder windows keep the toolbar button tied to the app they first found, so they lost track of it after a swap.
+Finder redraws a changed custom icon only after it has seen the app without one, so the button briefly (a fraction of a second) shows the default AppleScript icon while it switches, and the new icon arrives just after the rest of the window has changed. Swapping in a second copy of the app avoided that, but open Finder windows keep the toolbar button tied to the app they first found, so they lost track of it after a swap.
 
 The icons are generated on your Mac from the SF Symbols installed with macOS; the repository contains no Apple artwork. SF Symbols are subject to Apple's license, so keep the generated icons for your own use.
 
