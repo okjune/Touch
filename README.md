@@ -25,6 +25,8 @@ It downloads the app from the [latest release](https://github.com/okjune/Touch/r
 
 Then, in that Finder window, hold **⌘ Command** and drag **Touch** into the toolbar.
 
+![Holding ⌘ and dragging Touch.app from a Finder window into its toolbar](docs/drag.gif)
+
 <details>
 <summary>Without Terminal</summary>
 
