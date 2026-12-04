@@ -1,16 +1,16 @@
-// Usage: swift make_icon.swift [output.icns] [glyph height ratio]
+// Usage: swift make_icon.swift [output folder] [glyph height ratio]
 //
-// Draws an icon that sits well next to the built-in Finder toolbar buttons.
+// Draws two icons that sit well next to the built-in Finder toolbar buttons:
+//   light.icns  black (85%) glyph, for Light Mode
+//   dark.icns   white (85%) glyph, for Dark Mode
+// Finder ignores the Dark Mode images inside a custom icon, so the appearance watcher
+// (watch_appearance.swift) swaps these two files whenever the appearance changes.
 //   - Shape: the SF Symbol "square.and.pencil", glyph only, no background.
 //     It is drawn from the symbols installed on this Mac; no Apple artwork is stored in the repository.
-//   - Color: black (85%) in Light Mode, white (85%) in Dark Mode, like the toolbar's own glyphs.
 //   - Sharpness: every size (16-1024 px) is drawn separately, with the glyph snapped to the pixel grid.
-//   - Dark Mode: a dark variant is stored in the same .icns, laid out like the "dynamic icons" of
-//     OpenInTerminal-Lite (https://github.com/Ji4n1ng/OpenInTerminal/tree/master/Resources/dynamic-icons):
-//     ic09 + info, plus a 0xF229928F chunk that holds the dark ic09 + info.
 import AppKit
 
-let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon.icns"
+let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "."
 // Height of the glyph's ink relative to the canvas. 0.48 makes it the same size as the
 // neighbouring toolbar glyphs (measured on macOS 26/27).
 let ratio = CommandLine.arguments.count > 2 ? CGFloat(Double(CommandLine.arguments[2])!) : 0.48
@@ -63,30 +63,22 @@ func png(px: Int, ink: NSColor) -> Data {
     return rep.representation(using: .png, properties: [:])!
 }
 
-func chunk(_ type: String, _ body: Data) -> Data { chunk(Array(type.utf8), body) }
-func chunk(_ type: [UInt8], _ body: Data) -> Data {
-    var d = Data(type)
+func chunk(_ type: String, _ body: Data) -> Data {
+    var d = Data(type.utf8)
     var n = UInt32(body.count + 8).bigEndian
     d.append(Data(bytes: &n, count: 4))
     d.append(body)
     return d
 }
 
-func info(_ name: String) -> Data {
-    let dict: NSDictionary = ["name": name, "assetcatalog-reference": NSDictionary()]
-    return try! NSKeyedArchiver.archivedData(withRootObject: dict, requiringSecureCoding: false)
-}
-
-// Light Mode: one separately drawn image per size.
-let lightTypes: [(String, Int)] = [
+let types: [(String, Int)] = [
     ("icp4", 16), ("icp5", 32), ("icp6", 64), ("ic07", 128), ("ic08", 256), ("ic09", 512), ("ic10", 1024),
     ("ic11", 32), ("ic12", 64), ("ic13", 256), ("ic14", 512),
 ]
-var body = Data()
-for (t, px) in lightTypes { body += chunk(t, png(px: px, ink: lightInk)) }
-body += chunk("info", info("icon"))
-// Dark Mode: a single 512 px image, exactly as in the OpenInTerminal-Lite icons.
-let dark = chunk("ic09", png(px: 512, ink: darkInk)) + chunk("info", info("icon_512x512~dark"))
-body += chunk([0xF2, 0x29, 0x92, 0x8F], dark)
-try! chunk("icns", body).write(to: URL(fileURLWithPath: out))
-print("Wrote \(out)")
+for (name, ink) in [("light", lightInk), ("dark", darkInk)] {
+    var body = Data()
+    for (t, px) in types { body += chunk(t, png(px: px, ink: ink)) }
+    let url = URL(fileURLWithPath: outDir).appendingPathComponent("\(name).icns")
+    try! chunk("icns", body).write(to: url)
+    print("Wrote \(url.path)")
+}

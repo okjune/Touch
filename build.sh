@@ -1,11 +1,12 @@
 #!/bin/zsh
-# Build "New Text File.app", give it its toolbar icon, and install it in /Applications.
+# Build "New Text File.app", install it in /Applications, and give it its toolbar icon.
 #
-#   ./build.sh            build and install
-#   ./build.sh --no-install   build into ./build only
+#   ./build.sh               build and install
+#   ./build.sh --no-install  build into ./build only
+#   ./build.sh --uninstall   remove the app and its icon helper
 #
 # Needs only what ships with macOS, plus the Xcode Command Line Tools for the icon
-# (swift, Rez, SetFile). Without them the app is still built, with the default icon.
+# (swift, swiftc, Rez, SetFile). Without them the app is still built, with the default icon.
 set -euo pipefail
 
 here=${0:A:h}
@@ -14,6 +15,20 @@ bundle_id="io.github.okjune.NewTextFile"
 build="$here/build"
 app="$build/$name.app"
 dest="/Applications/$name.app"
+# The icon helper: swaps the icon between Light and Dark Mode (see icon/watch_appearance.swift).
+support="$HOME/Library/Application Support/$name"
+label="$bundle_id.appearance"
+agent="$HOME/Library/LaunchAgents/$label.plist"
+
+stop_helper() { launchctl bootout "gui/$UID/$label" 2>/dev/null || true }
+
+if [[ ${1:-} == --uninstall ]]; then
+  stop_helper
+  rm -f "$agent"
+  rm -rf "$support" "$dest"
+  print "Removed $dest and its icon helper. Hold ⌘ and drag the button out of the Finder toolbar."
+  exit 0
+fi
 
 rm -rf "$build"
 mkdir -p "$build"
@@ -24,7 +39,7 @@ osacompile -o "$app" "$here/src/NewTextFile.applescript"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$bundle_id" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
-plutil -replace CFBundleShortVersionString -string "1.0" "$plist"
+plutil -replace CFBundleShortVersionString -string "1.1" "$plist"
 plutil -replace LSUIElement -bool YES "$plist"   # no Dock icon while it runs
 plutil -replace NSAppleEventsUsageDescription \
   -string "New Text File asks Finder to create the file and System Events to start renaming it." "$plist"
@@ -36,17 +51,46 @@ if [[ ${1:-} == --no-install ]]; then
 fi
 
 print "Installing to $dest"
-if [[ -e $dest ]]; then
-  rm -rf "$dest"
-fi
+stop_helper   # so it does not touch the app while it is replaced
+rm -rf "$dest"
 ditto "$app" "$dest"
 
-if command -v swift >/dev/null && command -v Rez >/dev/null && command -v SetFile >/dev/null; then
-  print "Drawing the toolbar icon"
-  swift "$here/icon/make_icon.swift" "$build/AppIcon.icns" >/dev/null
-  "$here/icon/apply_icon.sh" "$build/AppIcon.icns" "$dest"
+if command -v swift >/dev/null && command -v swiftc >/dev/null && command -v Rez >/dev/null && command -v SetFile >/dev/null; then
+  print "Drawing the toolbar icons"
+  swift "$here/icon/make_icon.swift" "$build" >/dev/null
+  swiftc -O -o "$build/watch_appearance" "$here/icon/watch_appearance.swift"
+
+  print "Starting the icon helper (switches the icon with Light/Dark Mode)"
+  mkdir -p "$support" "${agent:h}"
+  cp "$build/light.icns" "$build/dark.icns" "$build/watch_appearance" "$here/icon/apply_icon.sh" "$support/"
+  cat > "$agent" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$support/watch_appearance</string>
+    <string>$support</string>
+    <string>$dest</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>$support/helper.log</string>
+  <key>StandardErrorPath</key><string>$support/helper.log</string>
+</dict>
+</plist>
+PLIST
+  launchctl bootstrap "gui/$UID" "$agent"
+  # The helper sets the icon as soon as it starts; wait for it.
+  for i in {1..20}; do
+    [[ -e "$dest/Icon"$'\r' ]] && break
+    sleep 0.5
+  done
+  [[ -e "$dest/Icon"$'\r' ]] || print "The icon helper has not set the icon yet; see $support/helper.log"
 else
   print "Xcode Command Line Tools not found: kept the default icon (xcode-select --install to get them)."
 fi
 
-print "Done. Hold ⌘ and drag $dest into the Finder toolbar."
+print "Done. Hold ⌘ and drag $dest into the Finder toolbar (once; it stays there across updates)."

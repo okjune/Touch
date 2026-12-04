@@ -3,7 +3,7 @@
 A small button for the Finder toolbar. Click it and an empty `untitled.txt` appears in the folder you are looking at, already selected with its name ready to edit.
 
 - If `untitled.txt` already exists, it uses `untitled 2.txt`, `untitled 3.txt`, and so on.
-- The button icon is drawn to match the Finder toolbar's own buttons, in Light and Dark Mode.
+- The button icon is drawn to match the Finder toolbar's own buttons, and switches between Light and Dark Mode.
 
 It is a plain AppleScript app, built on your Mac from the source in this repository.
 
@@ -20,7 +20,7 @@ cd finder-toolbar-new-file
 ./build.sh
 ```
 
-This builds `New Text File.app`, installs it in `/Applications` and gives it its toolbar icon.
+This builds `New Text File.app`, installs it in `/Applications`, gives it its toolbar icon and starts a small helper that switches the icon between Light and Dark Mode (see [About the icon](#about-the-icon)).
 
 Then add it to the Finder toolbar: open `/Applications` in Finder, hold **⌘ Command** and drag **New Text File** into the toolbar.
 
@@ -44,7 +44,11 @@ The toolbar button keeps working. macOS may ask for the permissions again becaus
 
 ## Uninstall
 
-Drag the button out of the toolbar while holding ⌘, then move `/Applications/New Text File.app` to the Trash.
+```sh
+./build.sh --uninstall
+```
+
+This removes the app and the icon helper. Then hold ⌘ and drag the button out of the Finder toolbar.
 
 ## Files
 
@@ -52,14 +56,22 @@ Drag the button out of the toolbar while holding ⌘, then move `/Applications/N
 |---|---|
 | `src/NewTextFile.applescript` | The script the app runs |
 | `build.sh` | Compiles the app, sets its name and bundle ID, signs it locally, installs it and sets the icon |
-| `icon/make_icon.swift` | Draws the toolbar icon (`build/AppIcon.icns`) from the SF Symbol `square.and.pencil` |
+| `icon/make_icon.swift` | Draws the Light and Dark Mode icons (`build/light.icns`, `build/dark.icns`) from the SF Symbol `square.and.pencil` |
 | `icon/apply_icon.sh` | Sets an `.icns` as the app's custom icon without touching its code signature |
+| `icon/watch_appearance.swift` | The icon helper: puts in the icon that matches Light or Dark Mode |
 
 ## About the icon
 
-Apps dragged into the Finder toolbar are shown with their own icon, so the icon is made to look like a toolbar glyph: the SF Symbol `square.and.pencil`, glyph only, sized and weighted like the neighbouring buttons, with a separate Dark Mode variant in the same `.icns` (the layout used by the [OpenInTerminal-Lite dynamic icons](https://github.com/Ji4n1ng/OpenInTerminal/tree/master/Resources/dynamic-icons)).
+Apps dragged into the Finder toolbar are shown with their own icon, so the icon is made to look like a toolbar glyph: the SF Symbol `square.and.pencil`, glyph only, sized and weighted like the neighbouring buttons, black in Light Mode and white in Dark Mode.
 
-The icon is generated on your Mac from the SF Symbols installed with macOS; the repository contains no Apple artwork. SF Symbols are subject to Apple's license, so keep the generated icon for your own use.
+Finder ignores the Dark Mode images inside an app's custom icon, so `build.sh` installs two icons and a small helper:
+
+- `~/Library/Application Support/New Text File/`: `light.icns`, `dark.icns`, `apply_icon.sh` and the helper `watch_appearance`.
+- `~/Library/LaunchAgents/io.github.okjune.NewTextFile.appearance.plist`: starts the helper at login.
+
+The helper sets the matching icon when it starts and whenever the appearance changes, including the automatic switch at sunset and sunrise. The new icon appears in the toolbar about a second later. It does nothing else, and its log is `helper.log` in the same folder.
+
+The icons are generated on your Mac from the SF Symbols installed with macOS; the repository contains no Apple artwork. SF Symbols are subject to Apple's license, so keep the generated icons for your own use.
 
 Finder draws its built-in buttons inside rounded "glass" backgrounds; it does not do that for apps in the toolbar, so this button has no background.
 
